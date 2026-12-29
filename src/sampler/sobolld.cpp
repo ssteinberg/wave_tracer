@@ -61,17 +61,14 @@ void sobolld_t::generate_samples() const noexcept {
 
 
 void sobolld_t::deferred_load(const wt::wt_context_t &context) {
-    static std::mutex m;
+    static std::once_flag init_flag;
 
-    if (!irreducible_gf3) {
-        std::unique_lock l(m);
-        if (!irreducible_gf3) {
-            const auto dat_path = context.resolve_path(std::filesystem::path{ "data" } / "sobolld" / "initIrreducibleGF3.dat");
-            if (!dat_path)
-                throw std::runtime_error("(sobolld) 'initIrreducibleGF3.dat' not found.");
-            irreducible_gf3 = std::make_unique<sobolld::irreducible_gf3_t>(*dat_path);
-        }
-    }
+    std::call_once(init_flag, [&]() {
+        const auto dat_path = context.resolve_path(std::filesystem::path{ "data" } / "sobolld" / "initIrreducibleGF3.dat");
+        if (!dat_path)
+            throw std::runtime_error("(sobolld) 'initIrreducibleGF3.dat' not found.");
+        irreducible_gf3 = std::make_unique<sobolld::irreducible_gf3_t>(*dat_path);
+    });
 
     pimpl = std::make_unique<sobolld_impl_t>(*irreducible_gf3);
 }
